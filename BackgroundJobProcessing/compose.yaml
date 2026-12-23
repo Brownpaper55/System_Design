@@ -9,6 +9,7 @@ services:
       test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
       interval: 2s
       retries: 15
+
   app:
     build: .
     environment:
@@ -18,5 +19,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  worker:
+    build: .
+    command: ["python", "-u", "worker.py"]
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@db:5432/postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+
 volumes:
   pgdata:

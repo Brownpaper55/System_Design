@@ -12,8 +12,9 @@ def send_email(to):
 def worker():
     with connect() as db:
         # Recover jobs interrupted by a crash (safe only with ONE worker)
-        db.execute("UPDATE jobs SET status='pending' WHERE status='running'")
+        #db.execute("UPDATE jobs SET status='pending' WHERE status='running'")
         while True:
+            #look for work
             job = db.execute(
                 "SELECT id, recipient FROM jobs "
                 "WHERE status='pending' ORDER BY id LIMIT 1").fetchone()
@@ -21,9 +22,13 @@ def worker():
                 time.sleep(1)
                 continue
             job_id, to = job
+            time.sleep(1) #deliberate gap to expose the race
+            #claim it
             db.execute("UPDATE jobs SET status='running' WHERE id=%s", (job_id,))
-            send_email(to)
+            print("sending job", job_id)
+            time.sleep(5) #pretend to send the email
             db.execute("UPDATE jobs SET status='done' WHERE id=%s", (job_id,))
+            print("finished job", job_id)
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
