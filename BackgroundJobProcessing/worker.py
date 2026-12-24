@@ -4,10 +4,14 @@ import psycopg
 with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as db:
     while True:
                 job = db.execute("""
-            UPDATE jobs SET status='running'
+            UPDATE jobs SET status='running',
+                locked_until = now() + interval '30 seconds',  
+                attempts = attempts + 1                       
             WHERE id = (
                 SELECT id FROM jobs
-                WHERE status='pending'
+                WHERE (status='pending'
+                       OR (status='running' AND locked_until < now()))  
+                  AND attempts < 3                                      
                 ORDER BY id
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1)
