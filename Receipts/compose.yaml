@@ -5,3 +5,30 @@ services:
       POSTGRES_PASSWORD: dev
     volumes:
       - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
+      interval: 2s
+      retries: 15
+  app:
+    build: .
+    command: ["python", "-u", "app.py"]
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@db:5432/postgres
+    depends_on:
+      db:
+        condition: service_healthy
+
+  relay:
+    build: .
+    command: ["python", "-u", "relay.py"]
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@db:5432/postgres
+      QUEUE_URL: https://sqs.eu-north-1.amazonaws.com/399383130370/receipts
+      AWS_ACCESS_KEY_ID:
+      AWS_SECRET_ACCESS_KEY:
+      AWS_SESSION_TOKEN:
+    depends_on:
+      db:
+        condition: service_healthy
