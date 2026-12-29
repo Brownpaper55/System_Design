@@ -32,3 +32,18 @@ services:
     depends_on:
       db:
         condition: service_healthy
+        
+  worker:
+    build: .
+    command: ["python", "-u", "worker.py"]
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@db:5432/postgres
+      QUEUE_URL: https://sqs.eu-north-1.amazonaws.com/399383130370/receipts
+      AWS_ACCESS_KEY_ID:
+      AWS_SECRET_ACCESS_KEY:
+      AWS_SESSION_TOKEN:
+      SENDER: michaelawuahh@gmail.com
+    depends_on:
+      db:
+        condition: service_healthy
